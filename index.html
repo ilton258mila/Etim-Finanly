@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="theme-color" content="#0891b2"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="Etim"/>
+  <title>Etim Office & Tech</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBOHYz05KDVrmw2leb46RMz8JQWCcfiKl8",
+      authDomain: "etim-8b2de.firebaseapp.com",
+      databaseURL: "https://etim-8b2de-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "etim-8b2de",
+      storageBucket: "etim-8b2de.firebasestorage.app",
+      messagingSenderId: "107743711445",
+      appId: "1:107743711445:web:95f4668bd8b7dddf5b925c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+  </script>
+  <style>
+    html { background: #f8fafc; }
+    html.dark { background: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ── MOCK DATA ──────────────────────────────────────────────────────────────────
+const INITIAL_DATA = {
+  users: [
+    { id: 1, name: "Administrador", email: "admin@etim.co.mz", pass: "admin123", role: "admin", avatar: "A", active: true },
+    { id: 2, name: "Gestora Sofia", email: "sofia@etim.co.mz", pass: "sofia123", role: "gestora", avatar: "S", active: true },
+  ],
+  leads: [
+    { id: 1, name: "Carlos Nhantumbo", phone: "84 123 4567", email: "carlos@mail.com", source: "WhatsApp", interest: "Website", notes: "Quer site para restaurante", status: "Novo", date: "2025-06-01", followup: "2025-06-08", createdBy: "Gestora Sofia" },
+    { id: 2, name: "Ana Mabunda", phone: "82 987 6543", email: "ana@mail.com", source: "Instagram", interest: "App Mobile", notes: "App de delivery", status: "Em Negociação", date: "2025-06-02", followup: "2025-06-07", createdBy: "Gestora Sofia" },
+    { id: 3, name: "Pedro Sitoe", phone: "86 555 1234", email: "pedro@mail.com", source: "Indicação", interest: "Consultoria", notes: "", status: "Convertido", date: "2025-05-28", followup: null, createdBy: "Administrador" },
+    { id: 4, name: "Fátima Chissano", phone: "84 777 8888", email: "fatima@biz.com", source: "Website", interest: "Sistema ERP", notes: "Empresa de 20 funcionários", status: "Em Atendimento", date: "2025-06-03", followup: "2025-06-06", createdBy: "Gestora Sofia" },
+  ],
+  clients: [
+    { id: 1, name: "Pedro Sitoe", phone: "86 555 1234", email: "pedro@mail.com", address: "Av. Eduardo Mondlane, 123", company: "Sitoe & Filhos Lda", notes: "Cliente VIP", totalSpent: 85000, createdAt: "2025-05-28" },
+    { id: 2, name: "Restaurante Xiquitsi", phone: "82 111 2222", email: "xiquitsi@gmail.com", address: "Rua da Paz, 45, Sommerschield", company: "Xiquitsi Lda", notes: "", totalSpent: 45000, createdAt: "2025-04-10" },
+    { id: 3, name: "BizTech Moçambique", phone: "84 333 4444", email: "info@biztech.co.mz", address: "Polana, Maputo", company: "BizTech Moçambique", notes: "Contrato anual", totalSpent: 180000, createdAt: "2025-01-15" },
+  ],
+  services: [
+    { id: 1, clientId: 1, clientName: "Pedro Sitoe", category: "Consultoria", description: "Consultoria em transformação digital", value: 35000, cost: 5000, responsible: "Administrador", startDate: "2025-05-28", dueDate: "2025-06-15", status: "Em Andamento", createdBy: "Administrador" },
+    { id: 2, clientId: 2, clientName: "Restaurante Xiquitsi", category: "Websites", description: "Website institucional + cardápio online", value: 45000, cost: 8000, responsible: "Gestora Sofia", startDate: "2025-05-15", dueDate: "2025-06-01", status: "Entregue", createdBy: "Gestora Sofia" },
+    { id: 3, clientId: 3, clientName: "BizTech Moçambique", category: "Desenvolvimento de Sistemas", description: "Sistema de gestão interna personalizado", value: 120000, cost: 30000, responsible: "Administrador", startDate: "2025-04-01", dueDate: "2025-07-01", status: "Em Andamento", createdBy: "Administrador" },
+    { id: 4, clientId: 1, clientName: "Pedro Sitoe", category: "Manutenção Informática", description: "Manutenção mensal de rede", value: 15000, cost: 3000, responsible: "Gestora Sofia", startDate: "2025-06-01", dueDate: "2025-06-30", status: "Pendente", createdBy: "Gestora Sofia" },
+  ],
+  products: [
+    { id: 1, name: "Router Mikrotik RB750", category: "Redes", description: "Router profissional", cost: 4500, price: 7500, quantity: 8, minStock: 3, supplier: "TechImport Lda" },
+    { id: 2, name: "Switch 24 Portas TP-Link", category: "Redes", description: "Switch gerenciável 24 portas", cost: 8000, price: 13500, quantity: 2, minStock: 3, supplier: "TechImport Lda" },
+    { id: 3, name: "Notebook Dell Latitude", category: "Computadores", description: "i5 11ª geração, 8GB RAM, 256GB SSD", cost: 55000, price: 85000, quantity: 4, minStock: 2, supplier: "Dell Africa" },
+    { id: 4, name: "Cabo Cat6 (100m)", category: "Cabos", description: "Cabo de rede Cat6 UTP", cost: 1200, price: 2000, quantity: 1, minStock: 5, supplier: "CaboTech" },
+  ],
+  sales: [
+    { id: 1, clientId: 2, clientName: "Restaurante Xiquitsi", items: [{ productId: 1, name: "Router Mikrotik RB750", qty: 2, price: 7500 }], total: 15000, paid: 15000, date: "2025-05-20", status: "Pago", createdBy: "Gestora Sofia" },
+    { id: 2, clientId: 3, clientName: "BizTech Moçambique", items: [{ productId: 3, name: "Notebook Dell Latitude", qty: 2, price: 85000 }], total: 170000, paid: 120000, date: "2025-06-01", status: "Parcial", createdBy: "Gestora Sofia" },
+    { id: 3, clientId: 1, clientName: "Pedro Sitoe", items: [{ productId: 2, name: "Switch 24 Portas TP-Link", qty: 1, price: 13500 }], total: 13500, paid: 0, date: "2025-06-04", status: "Em Dívida", createdBy: "Gestora Sofia" },
+  ],
+  expenses: [
+    { id: 1, category: "Salários", description: "Salários Junho 2025", amount: 85000, date: "2025-06-01", createdBy: "Administrador" },
+    { id: 2, category: "Internet", description: "Internet fibra escritório", amount: 4500, date: "2025-06-01", createdBy: "Administrador" },
+    { id: 3, category: "Marketing", description: "Meta Ads Junho", amount: 8000, date: "2025-06-02", createdBy: "Gestora Sofia" },
+    { id: 4, category: "Transporte", description: "Deslocações técnicas", amount: 3200, date: "2025-06-03", createdBy: "Gestora Sofia" },
+  ],
+  goals: { revenue: 500000, sales: 50 },
+  activityLog: [
+    { id: 1, user: "Gestora Sofia", action: "Criou lead", entity: "Carlos Nhantumbo", time: "2025-06-01 09:12" },
+    { id: 2, user: "Gestora Sofia", action: "Criou venda", entity: "Restaurante Xiquitsi", time: "2025-05-20 14:30" },
+    { id: 3, user: "Administrador", action: "Actualizou serviço", entity: "BizTech Moçambique", time: "2025-06-03 11:00" },
+  ],
+};
+
+// ── ICONS ──────────────────────────────────────────────────────────────────────
+const Icon = ({ name, size = 18, className = "" }) => {
+  const icons = {
+    dashboard: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+    leads: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+    clients: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    services: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>,
+    products: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>,
+    sales: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+    finance: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>,
+    debts: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+    reports: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><bar-chart/><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+    agenda: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+    goals: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+    settings: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>,
+    plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    edit: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+    trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+    search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    close: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+    menu: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
+    arrow: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>,
+    sun: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
+    moon: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>,
+    alert: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+    convert: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>,
+    logout: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+    chart: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+  };
+  return icons[name] || <span className={className}>{name}</span>;
+};
+
+const fmt = (n) => new Intl.NumberFormat("pt-MZ", { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n) + " MZN";
+const fmtShort = (n) => {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+  if (n >= 1000) return (n / 1000).toFixed(0) + "K";
+  return n.toString();
+};
+
+// ── STATUS BADGES ──────────────────────────────────────────────────────────────
+const StatusBadge = ({ status }) => {
+  const map = {
+    "Novo": "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+    "Em Atendimento": "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
+    "Em Negociação": "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
+    "Convertido": "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+    "Perdido": "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+    "Pendente": "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
+    "Em Andamento": "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+    "Aguardando Cliente": "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
+    "Concluído": "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
+    "Entregue": "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+    "Pago": "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+    "Parcial": "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
+    "Em Dívida": "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+    "Activo": "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+  };
+  return <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${map[status] || "bg-gray-100 text-gray-600"}`}>{status}</span>;
+};
+
+// ── MODAL ──────────────────────────────────────────────────────────────────────
+const Modal = ({ title, onClose, children, wide }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className={`bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto`}>
+      <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-700">
+        <h2 className="text-lg font-bold text-slate-800 dark:text-white">{title}</h2>
+        <button onClick={onClose} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors text-slate-500"><Icon name="close" size={16}/></button>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  </div>
+);
+
+// ── FORM COMPONENTS ────────────────────────────────────────────────────────────
+const Field = ({ label, children }) => (
+  <div className="flex flex-col gap-1">
+    <label className="text-sm font-medium text-slate-600 dark:text-slate-400">{label}</label>
+    {children}
+  </div>
+);
+const Input = (props) => <input {...props} className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all" />;
+const Select = ({ children, ...props }) => <select {...props} className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all">{children}</select>;
+const Textarea = (props) => <textarea {...props} rows={3} className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all resize-none" />;
+const Btn = ({ children, onClick, variant = "primary", className = "", disabled }) => {
+  const vars = {
+    primary: "bg-cyan-600 hover:bg-cyan-700 text-white",
+    secondary: "bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200",
+    danger: "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400",
+    success: "bg-green-600 hover:bg-green-700 text-white",
+    ghost: "hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300",
+  };
+  return <button onClick={onClick} disabled={disabled} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 disabled:opacity-50 ${vars[variant]} ${className}`}>{children}</button>;
+};
+
+// ── CARD ───────────────────────────────────────────────────────────────────────
+const Card = ({ children, className = "" }) => (
+  <div className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm ${className}`}>{children}</div>
+);
+
+// ── STAT CARD ──────────────────────────────────────────────────────────────────
+const StatCard = ({ label, value, sub, color, icon }) => {
+  const colors = {
+    cyan: "from-cyan-500 to-cyan-600",
+    green: "from-emerald-500 to-emerald-600",
+    amber: "from-amber-500 to-amber-600",
+    violet: "from-violet-500 to-violet-600",
+    rose: "from-rose-500 to-rose-600",
+    blue: "from-blue-500 to-blue-600",
+  };
+  return (
+    <Card className="overflow-hidden">
+      <div className={`bg-gradient-to-br ${colors[color] || colors.cyan} p-1`}/>
+      <div className="p-5">
+        <div className="flex items-start justify-between mb-3">
+          <div className={`p-2.5 rounded-xl bg-gradient-to-br ${colors[color] || colors.cyan} text-white`}><Icon name={icon} size={16}/></div>
+        </div>
+        <p className="text-2xl font-bold text-slate-800 dark:text-white">{value}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{label}</p>
+        {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{sub}</p>}
+      </div>
+    </Card>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+const Dashboard = ({ data, user }) => {
+  const today = new Date().toISOString().split("T")[0];
+  const thisMonth = new Date().toISOString().slice(0, 7);
+
+  const todayLeads = data.leads.filter(l => l.date === today).length;
+  const todayServices = data.services.filter(s => s.status === "Entregue").length;
+  const todaySales = data.sales.filter(s => s.date === today).length;
+  const todayRevenue = data.sales.filter(s => s.date === today).reduce((a, s) => a + s.paid, 0);
+
+  const monthRevenue = data.sales.filter(s => s.date.startsWith(thisMonth)).reduce((a, s) => a + s.paid, 0)
+    + data.services.filter(s => s.status === "Entregue").reduce((a, s) => a + s.value, 0);
+  const monthExpenses = data.expenses.filter(e => e.date.startsWith(thisMonth)).reduce((a, e) => a + e.amount, 0);
+  const monthProfit = monthRevenue - monthExpenses;
+
+  const alertLeads = data.leads.filter(l => l.followup && l.followup <= today && l.status !== "Convertido" && l.status !== "Perdido");
+  const alertServices = data.services.filter(s => s.dueDate < today && s.status !== "Entregue" && s.status !== "Concluído");
+  const alertDebts = data.sales.filter(s => s.status === "Em Dívida" || s.status === "Parcial");
+  const alertStock = data.products.filter(p => p.quantity <= p.minStock);
+
+  const revenueGoalPct = Math.min(100, Math.round((monthRevenue / data.goals.revenue) * 100));
+  const salesGoalPct = Math.min(100, Math.round((data.sales.length / data.goals.sales) * 100));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Dashboard</h1>
+        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Bem-vindo, {user.name} · {new Date().toLocaleDateString("pt-MZ", { weekday: "long", day: "numeric", month: "long" })}</p>
+      </div>
+
+      {/* Today */}
+      <div>
+        <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Hoje</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <StatCard label="Leads" value={todayLeads} icon="leads" color="violet"/>
+          <StatCard label="Serviços" value={todayServices} icon="services" color="cyan"/>
+          <StatCard label="Vendas" value={todaySales} icon="sales" color="green"/>
+          <StatCard label="Clientes" value={data.clients.length} icon="clients" color="blue"/>
+          <StatCard label="Receita" value={fmtShort(todayRevenue)+" MZN"} icon="finance" color="amber"/>
+        </div>
+      </div>
+
+      {/* Month */}
+      <div>
+        <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Este Mês</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Receita Total" value={fmtShort(monthRevenue)+" MZN"} icon="finance" color="green"/>
+          <StatCard label="Despesas" value={fmtShort(monthExpenses)+" MZN"} icon="chart" color="rose"/>
+          {user.role === "admin" && <StatCard label="Lucro" value={fmtShort(monthProfit)+" MZN"} icon="goals" color="cyan"/>}
+          <StatCard label="Leads Convertidos" value={data.leads.filter(l => l.status === "Convertido").length} icon="convert" color="violet"/>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Alerts */}
+        <Card className="lg:col-span-2">
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2"><Icon name="alert" size={16} className="text-amber-500"/>Alertas</h3>
+          </div>
+          <div className="p-4 space-y-2">
+            {alertLeads.length > 0 && <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800">
+              <Icon name="leads" size={16} className="text-amber-600 shrink-0"/>
+              <p className="text-sm text-amber-800 dark:text-amber-300"><b>{alertLeads.length}</b> lead(s) sem acompanhamento</p>
+            </div>}
+            {alertServices.length > 0 && <div className="flex items-center gap-3 p-3 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-100 dark:border-red-800">
+              <Icon name="services" size={16} className="text-red-600 shrink-0"/>
+              <p className="text-sm text-red-800 dark:text-red-300"><b>{alertServices.length}</b> serviço(s) em atraso</p>
+            </div>}
+            {alertDebts.length > 0 && <div className="flex items-center gap-3 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-xl border border-orange-100 dark:border-orange-800">
+              <Icon name="debts" size={16} className="text-orange-600 shrink-0"/>
+              <p className="text-sm text-orange-800 dark:text-orange-300"><b>{alertDebts.length}</b> venda(s) com dívida pendente</p>
+            </div>}
+            {alertStock.length > 0 && <div className="flex items-center gap-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl border border-purple-100 dark:border-purple-800">
+              <Icon name="products" size={16} className="text-purple-600 shrink-0"/>
+              <p className="text-sm text-purple-800 dark:text-purple-300"><b>{alertStock.length}</b> produto(s) com estoque baixo</p>
+            </div>}
+            {alertLeads.length === 0 && alertServices.length === 0 && alertDebts.length === 0 && alertStock.length === 0 &&
+              <p className="text-sm text-slate-400 text-center py-4">✅ Nenhum alerta pendente</p>}
+          </div>
+        </Card>
+
+        {/* Goals */}
+        <Card>
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2"><Icon name="goals" size={16} className="text-cyan-500"/>Metas do Mês</h3>
+          </div>
+          <div className="p-5 space-y-5">
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-600 dark:text-slate-400">Faturamento</span>
+                <span className="font-semibold text-slate-800 dark:text-white">{revenueGoalPct}%</span>
+              </div>
+              <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-full transition-all duration-700" style={{width: `${revenueGoalPct}%`}}/>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">{fmtShort(monthRevenue)} de {fmtShort(data.goals.revenue)} MZN</p>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-600 dark:text-slate-400">Vendas</span>
+                <span className="font-semibold text-slate-800 dark:text-white">{salesGoalPct}%</span>
+              </div>
+              <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-700" style={{width: `${salesGoalPct}%`}}/>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">{data.sales.length} de {data.goals.sales} vendas</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Activity */}
+      <Card>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+          <h3 className="font-bold text-slate-800 dark:text-white">Actividade Recente</h3>
+        </div>
+        <div className="divide-y divide-slate-50 dark:divide-slate-700">
+          {data.activityLog.slice(0, 5).map(a => (
+            <div key={a.id} className="flex items-center gap-3 px-5 py-3">
+              <div className="w-8 h-8 rounded-full bg-cyan-100 dark:bg-cyan-900/40 flex items-center justify-center text-xs font-bold text-cyan-700 dark:text-cyan-400 shrink-0">{a.user[0]}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-slate-700 dark:text-slate-300"><b>{a.user}</b> {a.action} — {a.entity}</p>
+                <p className="text-xs text-slate-400">{a.time}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LEADS
+// ══════════════════════════════════════════════════════════════════════════════
+const LEAD_SOURCES = ["WhatsApp","Instagram","Facebook","Website","Indicação","Outro"];
+const LEAD_STATUSES = ["Novo","Em Atendimento","Em Negociação","Convertido","Perdido"];
+const LEAD_INTERESTS = ["Website","App Mobile","Sistema ERP","Consultoria","Manutenção","Desenvolvimento de Sistemas","Automação","Redes","Análise de Dados","Outro"];
+
+const LeadForm = ({ lead, onSave, onClose, clients }) => {
+  const [f, setF] = useState(lead || { name:"",phone:"",email:"",source:"WhatsApp",interest:"Website",notes:"",status:"Novo",date: new Date().toISOString().split("T")[0],followup:"" });
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Nome *"><Input value={f.name} onChange={e => set("name", e.target.value)} placeholder="Nome completo"/></Field>
+        <Field label="Telefone"><Input value={f.phone} onChange={e => set("phone", e.target.value)} placeholder="84 000 0000"/></Field>
+      </div>
+      <Field label="Email"><Input type="email" value={f.email} onChange={e => set("email", e.target.value)} placeholder="email@exemplo.com"/></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Proveniência"><Select value={f.source} onChange={e => set("source", e.target.value)}>{LEAD_SOURCES.map(s => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="Interesse"><Select value={f.interest} onChange={e => set("interest", e.target.value)}>{LEAD_INTERESTS.map(s => <option key={s}>{s}</option>)}</Select></Field>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Status"><Select value={f.status} onChange={e => set("status", e.target.value)}>{LEAD_STATUSES.map(s => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="Follow-up"><Input type="date" value={f.followup} onChange={e => set("followup", e.target.value)}/></Field>
+      </div>
+      <Field label="Observações"><Textarea value={f.notes} onChange={e => set("notes", e.target.value)} placeholder="Notas adicionais..."/></Field>
+      <div className="flex gap-3 justify-end pt-2">
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn onClick={() => onSave(f)} disabled={!f.name}>Guardar</Btn>
+      </div>
+    </div>
+  );
+};
+
+const Leads = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("Todos");
+
+  const filtered = data.leads.filter(l =>
+    (filterStatus === "Todos" || l.status === filterStatus) &&
+    (l.name.toLowerCase().includes(search.toLowerCase()) || l.phone.includes(search))
+  );
+
+  const save = (f) => {
+    const ts = new Date().toLocaleString("pt-MZ");
+    if (modal.lead) {
+      setData(d => ({ ...d, leads: d.leads.map(l => l.id === modal.lead.id ? { ...l, ...f } : l),
+        activityLog: [{ id: Date.now(), user: user.name, action: "Actualizou lead", entity: f.name, time: ts }, ...d.activityLog] }));
+    } else {
+      setData(d => ({ ...d, leads: [...d.leads, { ...f, id: Date.now() }],
+        activityLog: [{ id: Date.now(), user: user.name, action: "Criou lead", entity: f.name, time: ts }, ...d.activityLog] }));
+    }
+    setModal(null);
+  };
+
+  const convertToClient = (lead) => {
+    const exists = data.clients.find(c => c.phone === lead.phone);
+    if (exists) { alert("Este lead já é cliente!"); return; }
+    const ts = new Date().toLocaleString("pt-MZ");
+    setData(d => ({
+      ...d,
+      clients: [...d.clients, { id: Date.now(), name: lead.name, phone: lead.phone, email: lead.email, address: "", company: "", notes: lead.notes, totalSpent: 0, createdAt: new Date().toISOString().split("T")[0] }],
+      leads: d.leads.map(l => l.id === lead.id ? { ...l, status: "Convertido" } : l),
+      activityLog: [{ id: Date.now(), user: user.name, action: "Converteu lead em cliente", entity: lead.name, time: ts }, ...d.activityLog],
+    }));
+  };
+
+  const del = (id) => {
+    if (!confirm("Confirmar exclusão?")) return;
+    setData(d => ({ ...d, leads: d.leads.filter(l => l.id !== id) }));
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">CRM · Leads</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{data.leads.length} leads registados</p>
+        </div>
+        <Btn onClick={() => setModal({ lead: null })}><Icon name="plus" size={16}/>Novo Lead</Btn>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar leads..." className="pl-9 pr-3 py-2 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+        </div>
+        <Select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option>Todos</option>{LEAD_STATUSES.map(s => <option key={s}>{s}</option>)}
+        </Select>
+      </div>
+
+      <div className="grid gap-3">
+        {filtered.length === 0 && <Card className="p-10 text-center text-slate-400">Nenhum lead encontrado</Card>}
+        {filtered.map(l => (
+          <Card key={l.id} className="p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center text-sm font-bold text-violet-700 dark:text-violet-400 shrink-0">{l.name[0]}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-slate-800 dark:text-white">{l.name}</p>
+                  <StatusBadge status={l.status}/>
+                  <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full">{l.source}</span>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{l.phone} · {l.interest}</p>
+                {l.followup && <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">📅 Follow-up: {l.followup}</p>}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {l.status !== "Convertido" && l.status !== "Perdido" &&
+                  <Btn variant="success" onClick={() => convertToClient(l)}><Icon name="convert" size={14}/>Converter</Btn>}
+                <Btn variant="ghost" onClick={() => setModal({ lead: l })}><Icon name="edit" size={15}/></Btn>
+                {user.role === "admin" && <Btn variant="danger" onClick={() => del(l.id)}><Icon name="trash" size={15}/></Btn>}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {modal && <Modal title={modal.lead ? "Editar Lead" : "Novo Lead"} onClose={() => setModal(null)} wide>
+        <LeadForm lead={modal.lead} onSave={save} onClose={() => setModal(null)}/>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CLIENTS
+// ══════════════════════════════════════════════════════════════════════════════
+const Clients = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [view, setView] = useState(null);
+  const [search, setSearch] = useState("");
+
+  const filtered = data.clients.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
+    c.phone.includes(search) ||
+    (c.company || "").toLowerCase().includes(search.toLowerCase())
+  ).map(c => ({
+    ...c,
+    totalSpent: data.sales.filter(s => s.clientId === c.id).reduce((a, s) => a + s.paid, 0)
+      + data.services.filter(s => s.clientId === c.id && s.status === "Entregue").reduce((a, s) => a + s.value, 0)
+  }));
+
+  const save = (f) => {
+    const ts = new Date().toLocaleString("pt-MZ");
+    if (modal.client) {
+      setData(d => ({ ...d, clients: d.clients.map(c => c.id === modal.client.id ? { ...c, ...f } : c) }));
+    } else {
+      setData(d => ({ ...d, clients: [...d.clients, { ...f, id: Date.now(), totalSpent: 0, createdAt: new Date().toISOString().split("T")[0] }],
+        activityLog: [{ id: Date.now(), user: user.name, action: "Criou cliente", entity: f.name, time: ts }, ...d.activityLog] }));
+    }
+    setModal(null);
+  };
+
+  const del = (id) => {
+    if (!confirm("Confirmar exclusão?")) return;
+    setData(d => ({ ...d, clients: d.clients.filter(c => c.id !== id) }));
+  };
+
+  const ClientForm = ({ client }) => {
+    const [f, setF] = useState(client || { name:"",phone:"",email:"",address:"",company:"",notes:"" });
+    const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Nome *"><Input value={f.name} onChange={e => set("name", e.target.value)}/></Field>
+          <Field label="Telefone"><Input value={f.phone} onChange={e => set("phone", e.target.value)}/></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Email"><Input value={f.email} onChange={e => set("email", e.target.value)}/></Field>
+          <Field label="Empresa"><Input value={f.company} onChange={e => set("company", e.target.value)}/></Field>
+        </div>
+        <Field label="Endereço"><Input value={f.address} onChange={e => set("address", e.target.value)}/></Field>
+        <Field label="Observações"><Textarea value={f.notes} onChange={e => set("notes", e.target.value)}/></Field>
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn onClick={() => save(f)} disabled={!f.name}>Guardar</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  if (view) {
+    const c = data.clients.find(x => x.id === view);
+    const clientSales = data.sales.filter(s => s.clientId === c.id);
+    const clientServices = data.services.filter(s => s.clientId === c.id);
+    const totalDebt = clientSales.filter(s => s.status !== "Pago").reduce((a, s) => a + (s.total - s.paid), 0);
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center gap-3">
+          <Btn variant="secondary" onClick={() => setView(null)}><Icon name="arrow" className="rotate-180" size={16}/>Voltar</Btn>
+          <h1 className="text-xl font-bold text-slate-800 dark:text-white">{c.name}</h1>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Total Gasto" value={fmtShort(clientSales.reduce((a, s) => a + s.paid, 0)) + " MZN"} icon="finance" color="green"/>
+          <StatCard label="Serviços" value={clientServices.length} icon="services" color="cyan"/>
+          <StatCard label="Compras" value={clientSales.length} icon="sales" color="blue"/>
+          <StatCard label="Dívida" value={fmtShort(totalDebt) + " MZN"} icon="debts" color="rose"/>
+        </div>
+        <div className="grid lg:grid-cols-2 gap-5">
+          <Card>
+            <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Histórico de Vendas</div>
+            <div className="divide-y divide-slate-50 dark:divide-slate-700">
+              {clientSales.length === 0 && <p className="p-5 text-sm text-slate-400">Sem compras registadas</p>}
+              {clientSales.map(s => <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                <div><p className="text-sm font-medium text-slate-700 dark:text-slate-300">{s.date}</p><StatusBadge status={s.status}/></div>
+                <p className="text-sm font-semibold text-slate-800 dark:text-white">{fmt(s.total)}</p>
+              </div>)}
+            </div>
+          </Card>
+          <Card>
+            <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Histórico de Serviços</div>
+            <div className="divide-y divide-slate-50 dark:divide-slate-700">
+              {clientServices.length === 0 && <p className="p-5 text-sm text-slate-400">Sem serviços registados</p>}
+              {clientServices.map(s => <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                <div><p className="text-sm font-medium text-slate-700 dark:text-slate-300">{s.description.slice(0, 30)}...</p><StatusBadge status={s.status}/></div>
+                <p className="text-sm font-semibold text-slate-800 dark:text-white">{fmt(s.value)}</p>
+              </div>)}
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Clientes</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{data.clients.length} clientes</p>
+        </div>
+        <Btn onClick={() => setModal({ client: null })}><Icon name="plus" size={16}/>Novo Cliente</Btn>
+      </div>
+      <div className="relative">
+        <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar clientes..." className="pl-9 pr-3 py-2 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+      </div>
+      <div className="grid gap-3">
+        {filtered.map(c => (
+          <Card key={c.id} className="p-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => setView(c.id)}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-sm font-bold text-blue-700 dark:text-blue-400 shrink-0">{c.name[0]}</div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-slate-800 dark:text-white">{c.name}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{c.company && `${c.company} · `}{c.phone}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-sm font-bold text-slate-800 dark:text-white">{fmtShort(c.totalSpent)} MZN</p>
+                <p className="text-xs text-slate-400">total gasto</p>
+              </div>
+              <div className="flex items-center gap-1 ml-2">
+                <Btn variant="ghost" onClick={e => { e.stopPropagation(); setModal({ client: c }); }}><Icon name="edit" size={15}/></Btn>
+                {user.role === "admin" && <Btn variant="danger" onClick={e => { e.stopPropagation(); del(c.id); }}><Icon name="trash" size={15}/></Btn>}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {modal && <Modal title={modal.client ? "Editar Cliente" : "Novo Cliente"} onClose={() => setModal(null)} wide>
+        <ClientForm client={modal.client}/>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SERVICES
+// ══════════════════════════════════════════════════════════════════════════════
+const SERVICE_CATS = ["Desenvolvimento de Sistemas","Websites","Aplicativos","Automação","Redes","Consultoria","Análise de Dados","Manutenção Informática","Outros"];
+const SERVICE_STATUSES = ["Pendente","Em Andamento","Aguardando Cliente","Concluído","Entregue"];
+
+const Services = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [filterStatus, setFilterStatus] = useState("Todos");
+
+  const filtered = data.services.filter(s => filterStatus === "Todos" || s.status === filterStatus);
+
+  const save = (f) => {
+    const ts = new Date().toLocaleString("pt-MZ");
+    if (modal.service) {
+      setData(d => ({ ...d, services: d.services.map(s => s.id === modal.service.id ? { ...s, ...f } : s) }));
+    } else {
+      setData(d => ({ ...d, services: [...d.services, { ...f, id: Date.now() }],
+        activityLog: [{ id: Date.now(), user: user.name, action: "Criou serviço", entity: f.description, time: ts }, ...d.activityLog] }));
+    }
+    setModal(null);
+  };
+
+  const ServiceForm = ({ service }) => {
+    const [f, setF] = useState(service || { clientId: "", clientName: "", category: "Websites", description: "", value: "", cost: "", responsible: user.name, startDate: new Date().toISOString().split("T")[0], dueDate: "", status: "Pendente" });
+    const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+    const profit = (parseFloat(f.value) || 0) - (parseFloat(f.cost) || 0);
+    return (
+      <div className="space-y-4">
+        <Field label="Cliente *">
+          <Select value={f.clientId} onChange={e => { const c = data.clients.find(c => c.id === parseInt(e.target.value)); set("clientId", parseInt(e.target.value)); set("clientName", c?.name || ""); }}>
+            <option value="">Selecionar...</option>
+            {data.clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Categoria"><Select value={f.category} onChange={e => set("category", e.target.value)}>{SERVICE_CATS.map(s => <option key={s}>{s}</option>)}</Select></Field>
+          <Field label="Status"><Select value={f.status} onChange={e => set("status", e.target.value)}>{SERVICE_STATUSES.map(s => <option key={s}>{s}</option>)}</Select></Field>
+        </div>
+        <Field label="Descrição"><Textarea value={f.description} onChange={e => set("description", e.target.value)}/></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Valor (MZN) *"><Input type="number" value={f.value} onChange={e => set("value", e.target.value)}/></Field>
+          <Field label="Custo (MZN)"><Input type="number" value={f.cost} onChange={e => set("cost", e.target.value)} placeholder="Opcional"/></Field>
+        </div>
+        {user.role === "admin" && f.value && (
+          <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-100 dark:border-emerald-800">
+            <p className="text-sm text-emerald-700 dark:text-emerald-300">💰 Lucro estimado: <b>{fmt(profit)}</b></p>
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Data Início"><Input type="date" value={f.startDate} onChange={e => set("startDate", e.target.value)}/></Field>
+          <Field label="Prazo"><Input type="date" value={f.dueDate} onChange={e => set("dueDate", e.target.value)}/></Field>
+        </div>
+        <Field label="Responsável"><Input value={f.responsible} onChange={e => set("responsible", e.target.value)}/></Field>
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn onClick={() => save(f)} disabled={!f.clientId || !f.value}>Guardar</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Serviços Tech</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{data.services.length} serviços</p>
+        </div>
+        <Btn onClick={() => setModal({ service: null })}><Icon name="plus" size={16}/>Novo Serviço</Btn>
+      </div>
+      <div className="flex gap-2 flex-wrap">
+        {["Todos", ...SERVICE_STATUSES].map(s => (
+          <button key={s} onClick={() => setFilterStatus(s)} className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${filterStatus === s ? "bg-cyan-600 text-white" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"}`}>{s}</button>
+        ))}
+      </div>
+      <div className="grid gap-3">
+        {filtered.map(s => {
+          const profit = s.value - (s.cost || 0);
+          const isLate = s.dueDate < new Date().toISOString().split("T")[0] && s.status !== "Entregue" && s.status !== "Concluído";
+          return (
+            <Card key={s.id} className={`p-4 ${isLate ? "border-red-200 dark:border-red-800" : ""}`}>
+              <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-900/20 px-2 py-0.5 rounded-full">{s.category}</span>
+                    <StatusBadge status={s.status}/>
+                    {isLate && <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full">⚠ Atrasado</span>}
+                  </div>
+                  <p className="font-semibold text-slate-800 dark:text-white">{s.clientName}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{s.description}</p>
+                  <p className="text-xs text-slate-400 mt-1">📅 {s.startDate} → {s.dueDate} · 👤 {s.responsible}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <p className="font-bold text-slate-800 dark:text-white">{fmt(s.value)}</p>
+                    {user.role === "admin" && s.cost > 0 && <p className="text-xs text-emerald-600 dark:text-emerald-400">Lucro: {fmt(profit)}</p>}
+                  </div>
+                  <Btn variant="ghost" onClick={() => setModal({ service: s })}><Icon name="edit" size={15}/></Btn>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+      {modal && <Modal title={modal.service ? "Editar Serviço" : "Novo Serviço"} onClose={() => setModal(null)} wide>
+        <ServiceForm service={modal.service}/>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRODUCTS
+// ══════════════════════════════════════════════════════════════════════════════
+const Products = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [movement, setMovement] = useState(null);
+
+  const save = (f) => {
+    if (modal.product) {
+      setData(d => ({ ...d, products: d.products.map(p => p.id === modal.product.id ? { ...p, ...f } : p) }));
+    } else {
+      setData(d => ({ ...d, products: [...d.products, { ...f, id: Date.now() }] }));
+    }
+    setModal(null);
+  };
+
+  const applyMovement = (productId, type, qty, reason) => {
+    setData(d => ({ ...d, products: d.products.map(p =>
+      p.id === productId ? { ...p, quantity: type === "entrada" ? p.quantity + qty : Math.max(0, p.quantity - qty) } : p
+    )}));
+    setMovement(null);
+  };
+
+  const del = (id) => {
+    if (!confirm("Confirmar exclusão?")) return;
+    setData(d => ({ ...d, products: d.products.filter(p => p.id !== id) }));
+  };
+
+  const ProductForm = ({ product }) => {
+    const [f, setF] = useState(product || { name:"",category:"",description:"",cost:0,price:0,quantity:0,minStock:3,supplier:"" });
+    const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+    const margin = f.price > 0 ? Math.round(((f.price - f.cost) / f.price) * 100) : 0;
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Nome *"><Input value={f.name} onChange={e => set("name", e.target.value)}/></Field>
+          <Field label="Categoria"><Input value={f.category} onChange={e => set("category", e.target.value)} placeholder="Ex: Redes"/></Field>
+        </div>
+        <Field label="Descrição"><Textarea value={f.description} onChange={e => set("description", e.target.value)}/></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Custo (MZN)"><Input type="number" value={f.cost} onChange={e => set("cost", parseFloat(e.target.value)||0)}/></Field>
+          <Field label="Preço Venda (MZN)"><Input type="number" value={f.price} onChange={e => set("price", parseFloat(e.target.value)||0)}/></Field>
+        </div>
+        {f.price > 0 && <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800">
+          Margem: {margin}% · Lucro por unidade: {fmt(f.price - f.cost)}
+        </div>}
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Quantidade"><Input type="number" value={f.quantity} onChange={e => set("quantity", parseInt(e.target.value)||0)}/></Field>
+          <Field label="Estoque Mínimo"><Input type="number" value={f.minStock} onChange={e => set("minStock", parseInt(e.target.value)||0)}/></Field>
+        </div>
+        <Field label="Fornecedor"><Input value={f.supplier} onChange={e => set("supplier", e.target.value)}/></Field>
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn onClick={() => save(f)} disabled={!f.name}>Guardar</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  const MovementForm = ({ product }) => {
+    const [type, setType] = useState("entrada");
+    const [qty, setQty] = useState(1);
+    const [reason, setReason] = useState("");
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Produto: <b className="text-slate-800 dark:text-white">{product.name}</b> · Stock: {product.quantity}</p>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Tipo">
+            <Select value={type} onChange={e => setType(e.target.value)}>
+              <option value="entrada">Entrada (+)</option>
+              <option value="saida">Saída (-)</option>
+            </Select>
+          </Field>
+          <Field label="Quantidade"><Input type="number" min={1} value={qty} onChange={e => setQty(parseInt(e.target.value)||1)}/></Field>
+        </div>
+        <Field label="Motivo"><Input value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex: Compra, Venda, Ajuste..."/></Field>
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setMovement(null)}>Cancelar</Btn>
+          <Btn onClick={() => applyMovement(product.id, type, qty, reason)}>Registrar</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Produtos</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{data.products.length} produtos · {data.products.filter(p => p.quantity <= p.minStock).length} com estoque baixo</p>
+        </div>
+        <Btn onClick={() => setModal({ product: null })}><Icon name="plus" size={16}/>Novo Produto</Btn>
+      </div>
+      <div className="grid gap-3">
+        {data.products.map(p => {
+          const lowStock = p.quantity <= p.minStock;
+          return (
+            <Card key={p.id} className={`p-4 ${lowStock ? "border-amber-200 dark:border-amber-700" : ""}`}>
+              <div className="flex items-start gap-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${lowStock ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400" : "bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-400"}`}>
+                  <Icon name="products" size={16}/>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-slate-800 dark:text-white">{p.name}</p>
+                    {lowStock && <span className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full">⚠ Estoque baixo</span>}
+                    <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full">{p.category}</span>
+                  </div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{p.supplier}</p>
+                  <div className="flex gap-4 mt-2 text-sm">
+                    <span className="text-slate-500 dark:text-slate-400">Custo: {fmt(p.cost)}</span>
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">Venda: {fmt(p.price)}</span>
+                    <span className={`font-semibold ${lowStock ? "text-amber-600 dark:text-amber-400" : "text-slate-700 dark:text-slate-300"}`}>Qtd: {p.quantity}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Btn variant="secondary" onClick={() => setMovement(p)}>+/-</Btn>
+                  <Btn variant="ghost" onClick={() => setModal({ product: p })}><Icon name="edit" size={15}/></Btn>
+                  {user.role === "admin" && <Btn variant="danger" onClick={() => del(p.id)}><Icon name="trash" size={15}/></Btn>}
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+      {modal && <Modal title={modal.product ? "Editar Produto" : "Novo Produto"} onClose={() => setModal(null)} wide>
+        <ProductForm product={modal.product}/>
+      </Modal>}
+      {movement && <Modal title="Movimento de Estoque" onClose={() => setMovement(null)}>
+        <MovementForm product={movement}/>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SHARED PAY MODAL (used in Sales and Debts)
+// ══════════════════════════════════════════════════════════════════════════════
+const PayModal = ({ sale, setData, onClose }) => {
+  const [amount, setAmount] = useState("");
+  const pay = () => {
+    const newPaid = sale.paid + (parseFloat(amount) || 0);
+    const status = newPaid >= sale.total ? "Pago" : newPaid > 0 ? "Parcial" : "Em Dívida";
+    setData(d => ({ ...d, sales: d.sales.map(s => s.id === sale.id ? { ...s, paid: newPaid, status } : s) }));
+    onClose();
+  };
+  return (
+    <div className="space-y-4">
+      <div className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg space-y-1 text-sm">
+        <p>Total: <b className="text-slate-800 dark:text-white">{fmt(sale.total)}</b></p>
+        <p>Pago: <b className="text-emerald-600">{fmt(sale.paid)}</b></p>
+        <p>Dívida: <b className="text-red-600">{fmt(sale.total - sale.paid)}</b></p>
+      </div>
+      <Field label="Valor do Pagamento (MZN)"><Input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0"/></Field>
+      <div className="flex gap-3 justify-end">
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn variant="success" onClick={pay} disabled={!amount || parseFloat(amount) <= 0}>Confirmar</Btn>
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SALES
+// ══════════════════════════════════════════════════════════════════════════════
+const Sales = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [payModal, setPayModal] = useState(null);
+
+  const SaleForm = () => {
+    const [clientId, setClientId] = useState("");
+    const [items, setItems] = useState([{ productId: "", qty: 1 }]);
+    const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+    const [paid, setPaid] = useState("");
+
+    const total = items.reduce((a, item) => {
+      const p = data.products.find(pr => pr.id === parseInt(item.productId));
+      return a + (p ? p.price * item.qty : 0);
+    }, 0);
+
+    const addItem = () => setItems(i => [...i, { productId: "", qty: 1 }]);
+    const removeItem = (idx) => setItems(i => i.filter((_, j) => j !== idx));
+    const updateItem = (idx, k, v) => setItems(i => i.map((item, j) => j === idx ? { ...item, [k]: v } : item));
+
+    const save = () => {
+      const client = data.clients.find(c => c.id === parseInt(clientId));
+      const paidAmt = parseFloat(paid) || 0;
+      const status = paidAmt >= total ? "Pago" : paidAmt > 0 ? "Parcial" : "Em Dívida";
+      const saleItems = items.map(item => {
+        const p = data.products.find(pr => pr.id === parseInt(item.productId));
+        return { productId: parseInt(item.productId), name: p?.name || "", qty: item.qty, price: p?.price || 0 };
+      }).filter(i => i.productId);
+      const ts = new Date().toLocaleString("pt-MZ");
+      setData(d => {
+        // Decrement product stock for each item sold
+        const updatedProducts = d.products.map(p => {
+          const soldItem = saleItems.find(i => i.productId === p.id);
+          if (soldItem) return { ...p, quantity: Math.max(0, p.quantity - soldItem.qty) };
+          return p;
+        });
+        return {
+          ...d,
+          sales: [...d.sales, { id: Date.now(), clientId: parseInt(clientId), clientName: client?.name, items: saleItems, total, paid: paidAmt, date, status, createdBy: user.name }],
+          products: updatedProducts,
+          activityLog: [{ id: Date.now(), user: user.name, action: "Criou venda", entity: client?.name, time: ts }, ...d.activityLog],
+        };
+      });
+      setModal(null);
+    };
+
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Cliente *">
+            <Select value={clientId} onChange={e => setClientId(e.target.value)}>
+              <option value="">Selecionar...</option>
+              {data.clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Data"><Input type="date" value={date} onChange={e => setDate(e.target.value)}/></Field>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-600 dark:text-slate-400">Produtos</label>
+          {items.map((item, idx) => {
+            const prod = data.products.find(p => p.id === parseInt(item.productId));
+            return (
+              <div key={idx} className="flex gap-2 items-center">
+                <Select value={item.productId} onChange={e => updateItem(idx, "productId", e.target.value)} className="flex-1">
+                  <option value="">Produto...</option>
+                  {data.products.map(p => <option key={p.id} value={p.id}>{p.name} — {fmt(p.price)}</option>)}
+                </Select>
+                <Input type="number" min={1} value={item.qty} onChange={e => updateItem(idx, "qty", parseInt(e.target.value)||1)} className="w-16"/>
+                {prod && <span className="text-xs text-slate-500 shrink-0">{fmt(prod.price * item.qty)}</span>}
+                {items.length > 1 && <button onClick={() => removeItem(idx)} className="text-slate-400 hover:text-red-500"><Icon name="close" size={14}/></button>}
+              </div>
+            );
+          })}
+          <Btn variant="secondary" onClick={addItem}><Icon name="plus" size={14}/>Adicionar produto</Btn>
+        </div>
+        <div className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg flex justify-between items-center">
+          <span className="text-sm text-slate-500 dark:text-slate-400">Total</span>
+          <span className="font-bold text-slate-800 dark:text-white">{fmt(total)}</span>
+        </div>
+        <Field label="Valor Pago (MZN)">
+          <Input type="number" value={paid} onChange={e => setPaid(e.target.value)} placeholder="0"/>
+        </Field>
+        {paid && <div className={`p-3 rounded-lg text-sm border ${parseFloat(paid) >= total ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800" : "bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"}`}>
+          {parseFloat(paid) >= total ? "✅ Pago em totalidade" : `⚠ Dívida restante: ${fmt(total - parseFloat(paid))}`}
+        </div>}
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn onClick={save} disabled={!clientId || total === 0}>Registrar Venda</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Vendas</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{data.sales.length} vendas · Total: {fmt(data.sales.reduce((a, s) => a + s.total, 0))}</p>
+        </div>
+        <Btn onClick={() => setModal(true)}><Icon name="plus" size={16}/>Nova Venda</Btn>
+      </div>
+      <div className="grid gap-3">
+        {data.sales.map(s => (
+          <Card key={s.id} className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-sm font-bold text-green-700 dark:text-green-400 shrink-0">V</div>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p className="font-semibold text-slate-800 dark:text-white">{s.clientName}</p>
+                  <StatusBadge status={s.status}/>
+                </div>
+                <p className="text-xs text-slate-400">{s.date} · {s.items.map(i => `${i.name} x${i.qty}`).join(", ")}</p>
+                <div className="flex gap-4 mt-2 text-sm">
+                  <span>Total: <b className="text-slate-800 dark:text-white">{fmt(s.total)}</b></span>
+                  <span className="text-emerald-600 dark:text-emerald-400">Pago: {fmt(s.paid)}</span>
+                  {s.total > s.paid && <span className="text-red-600 dark:text-red-400">Dívida: {fmt(s.total - s.paid)}</span>}
+                </div>
+              </div>
+              {s.status !== "Pago" && (
+                <Btn variant="success" onClick={() => setPayModal(s)}>Pagar</Btn>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
+      {modal && <Modal title="Nova Venda" onClose={() => setModal(null)} wide><SaleForm/></Modal>}
+      {payModal && <Modal title="Registrar Pagamento" onClose={() => setPayModal(null)}><PayModal sale={payModal} setData={setData} onClose={() => setPayModal(null)}/></Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// FINANCE
+// ══════════════════════════════════════════════════════════════════════════════
+const EXPENSE_CATS = ["Marketing","Transporte","Energia","Internet","Compras","Salários","Outros"];
+
+const Finance = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const [period, setPeriod] = useState("month");
+
+  const now = new Date();
+  const filter = (date) => {
+    const d = new Date(date);
+    if (period === "today") return d.toDateString() === now.toDateString();
+    if (period === "month") return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    if (period === "year") return d.getFullYear() === now.getFullYear();
+    return true;
+  };
+
+  const salesRevenue = data.sales.filter(s => filter(s.date)).reduce((a, s) => a + s.paid, 0);
+  const servicesRevenue = data.services.filter(s => s.status === "Entregue" && filter(s.startDate)).reduce((a, s) => a + s.value, 0);
+  const totalRevenue = salesRevenue + servicesRevenue;
+  const totalExpenses = data.expenses.filter(e => filter(e.date)).reduce((a, e) => a + e.amount, 0);
+  const profit = totalRevenue - totalExpenses;
+
+  const expByCategory = EXPENSE_CATS.map(cat => ({
+    cat, total: data.expenses.filter(e => e.category === cat && filter(e.date)).reduce((a, e) => a + e.amount, 0)
+  })).filter(x => x.total > 0);
+
+  const ExpenseForm = () => {
+    const [f, setF] = useState({ category: "Salários", description: "", amount: "", date: new Date().toISOString().split("T")[0] });
+    const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+    const save = () => {
+      const ts = new Date().toLocaleString("pt-MZ");
+      setData(d => ({ ...d,
+        expenses: [...d.expenses, { ...f, id: Date.now(), amount: parseFloat(f.amount), createdBy: user.name }],
+        activityLog: [{ id: Date.now(), user: user.name, action: "Registrou despesa", entity: f.description, time: ts }, ...d.activityLog],
+      }));
+      setModal(null);
+    };
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Categoria"><Select value={f.category} onChange={e => set("category", e.target.value)}>{EXPENSE_CATS.map(c => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label="Data"><Input type="date" value={f.date} onChange={e => set("date", e.target.value)}/></Field>
+        </div>
+        <Field label="Descrição"><Input value={f.description} onChange={e => set("description", e.target.value)}/></Field>
+        <Field label="Valor (MZN) *"><Input type="number" value={f.amount} onChange={e => set("amount", e.target.value)}/></Field>
+        <div className="flex gap-3 justify-end pt-2">
+          <Btn variant="secondary" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn onClick={save} disabled={!f.amount}>Guardar</Btn>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Financeiro</h1>
+        <div className="flex gap-2">
+          <div className="flex gap-1 bg-slate-100 dark:bg-slate-700 rounded-lg p-1">
+            {[["today","Hoje"],["month","Mês"],["year","Ano"],["all","Tudo"]].map(([k,l]) => (
+              <button key={k} onClick={() => setPeriod(k)} className={`px-3 py-1 rounded-md text-sm font-medium transition-all ${period === k ? "bg-white dark:bg-slate-600 text-slate-800 dark:text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`}>{l}</button>
+            ))}
+          </div>
+          {user.role === "admin" && <Btn onClick={() => setModal(true)}><Icon name="plus" size={16}/>Despesa</Btn>}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Receita (Vendas)" value={fmtShort(salesRevenue)+" MZN"} icon="sales" color="green"/>
+        <StatCard label="Receita (Serviços)" value={fmtShort(servicesRevenue)+" MZN"} icon="services" color="cyan"/>
+        <StatCard label="Despesas" value={fmtShort(totalExpenses)+" MZN"} icon="chart" color="rose"/>
+        {user.role === "admin" && <StatCard label="Lucro" value={fmtShort(profit)+" MZN"} icon="goals" color={profit >= 0 ? "green" : "rose"}/>}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        {/* Expenses list */}
+        <Card>
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+            <h3 className="font-bold text-slate-800 dark:text-white">Despesas</h3>
+            {user.role === "admin" && <Btn onClick={() => setModal(true)}><Icon name="plus" size={14}/>Nova</Btn>}
+          </div>
+          <div className="divide-y divide-slate-50 dark:divide-slate-700 max-h-80 overflow-y-auto">
+            {data.expenses.filter(e => filter(e.date)).map(e => (
+              <div key={e.id} className="flex items-center justify-between px-5 py-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{e.description}</p>
+                  <p className="text-xs text-slate-400">{e.category} · {e.date}</p>
+                </div>
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">-{fmt(e.amount)}</p>
+              </div>
+            ))}
+            {data.expenses.filter(e => filter(e.date)).length === 0 && <p className="text-center text-slate-400 text-sm p-5">Sem despesas no período</p>}
+          </div>
+        </Card>
+
+        {/* By category */}
+        <Card>
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="font-bold text-slate-800 dark:text-white">Despesas por Categoria</h3>
+          </div>
+          <div className="p-5 space-y-3">
+            {expByCategory.length === 0 && <p className="text-slate-400 text-sm text-center">Sem dados</p>}
+            {expByCategory.map(({ cat, total: catTotal }) => (
+              <div key={cat}>
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-slate-600 dark:text-slate-400">{cat}</span>
+                  <span className="font-semibold text-slate-800 dark:text-white">{fmt(catTotal)}</span>
+                </div>
+                <div className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-rose-500 to-rose-600 rounded-full" style={{ width: `${Math.round((catTotal / totalExpenses) * 100)}%` }}/>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {modal && <Modal title="Nova Despesa" onClose={() => setModal(null)}><ExpenseForm/></Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DEBTS
+// ══════════════════════════════════════════════════════════════════════════════
+const Debts = ({ data, setData }) => {
+  const debts = data.sales.filter(s => s.status !== "Pago");
+  const totalDebt = debts.reduce((a, s) => a + (s.total - s.paid), 0);
+
+  const [payModal, setPayModal] = useState(null);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Dívidas e Cobranças</h1>
+        <p className="text-slate-500 dark:text-slate-400 text-sm">{debts.length} pendentes · Total em dívida: {fmt(totalDebt)}</p>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatCard label="Total em Dívida" value={fmtShort(totalDebt)+" MZN"} icon="debts" color="rose"/>
+        <StatCard label="Parcialmente Pagos" value={debts.filter(d => d.status === "Parcial").length} icon="finance" color="amber"/>
+        <StatCard label="Sem Pagamento" value={debts.filter(d => d.status === "Em Dívida").length} icon="alert" color="rose"/>
+      </div>
+      <div className="grid gap-3">
+        {debts.length === 0 && <Card className="p-10 text-center text-slate-400">✅ Sem dívidas pendentes</Card>}
+        {debts.map(s => (
+          <Card key={s.id} className="p-4">
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${s.status === "Parcial" ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400" : "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400"}`}>D</div>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p className="font-semibold text-slate-800 dark:text-white">{s.clientName}</p>
+                  <StatusBadge status={s.status}/>
+                </div>
+                <p className="text-xs text-slate-400">{s.date}</p>
+                <div className="mt-2">
+                  <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <span>Pago: {fmt(s.paid)}</span>
+                    <span>Total: {fmt(s.total)}</span>
+                  </div>
+                  <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full" style={{ width: `${Math.round((s.paid / s.total) * 100)}%` }}/>
+                  </div>
+                  <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-semibold">Dívida: {fmt(s.total - s.paid)}</p>
+                </div>
+              </div>
+              <Btn variant="success" onClick={() => setPayModal(s)}>Pagar</Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {payModal && <Modal title="Registrar Pagamento" onClose={() => setPayModal(null)}>
+        <PayModal sale={payModal} setData={setData} onClose={() => setPayModal(null)}/>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════════════════════════════════
+const Reports = ({ data, user }) => {
+  const salesRevenue = data.sales.reduce((a, s) => a + s.paid, 0);
+  const servicesRevenue = data.services.filter(s => s.status === "Entregue").reduce((a, s) => a + s.value, 0);
+  const totalRevenue = salesRevenue + servicesRevenue;
+  const totalExpenses = data.expenses.reduce((a, e) => a + e.amount, 0);
+  const convertedLeads = data.leads.filter(l => l.status === "Convertido").length;
+  const convRate = data.leads.length ? Math.round((convertedLeads / data.leads.length) * 100) : 0;
+
+  const stats = [
+    { label: "Receita Total", value: fmt(totalRevenue), icon: "finance", color: "green" },
+    { label: "Despesas", value: fmt(totalExpenses), icon: "chart", color: "rose" },
+    ...(user.role === "admin" ? [{ label: "Lucro", value: fmt(totalRevenue - totalExpenses), icon: "goals", color: "cyan" }] : []),
+    { label: "Total Vendas", value: data.sales.length, icon: "sales", color: "blue" },
+    { label: "Total Leads", value: data.leads.length, icon: "leads", color: "violet" },
+    { label: "Taxa Conversão", value: convRate + "%", icon: "convert", color: "amber" },
+    { label: "Clientes", value: data.clients.length, icon: "clients", color: "blue" },
+    { label: "Serviços", value: data.services.length, icon: "services", color: "cyan" },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Relatórios</h1>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((s, i) => <StatCard key={i} {...s}/>)}
+      </div>
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Card>
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Leads por Status</div>
+          <div className="p-5 space-y-3">
+            {LEAD_STATUSES.map(s => {
+              const count = data.leads.filter(l => l.status === s).length;
+              const pct = data.leads.length ? Math.round((count / data.leads.length) * 100) : 0;
+              return (
+                <div key={s}>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-slate-600 dark:text-slate-400">{s}</span>
+                    <span className="font-semibold text-slate-800 dark:text-white">{count} ({pct}%)</span>
+                  </div>
+                  <div className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-violet-500 to-violet-600 rounded-full" style={{ width: `${pct}%` }}/>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+        <Card>
+          <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Serviços por Categoria</div>
+          <div className="p-5 space-y-3">
+            {SERVICE_CATS.map(cat => {
+              const count = data.services.filter(s => s.category === cat).length;
+              if (!count) return null;
+              const pct = Math.round((count / data.services.length) * 100);
+              return (
+                <div key={cat}>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-slate-600 dark:text-slate-400">{cat}</span>
+                    <span className="font-semibold text-slate-800 dark:text-white">{count} ({pct}%)</span>
+                  </div>
+                  <div className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-full" style={{ width: `${pct}%` }}/>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AGENDA
+// ══════════════════════════════════════════════════════════════════════════════
+const Agenda = ({ data, setData, user }) => {
+  const [modal, setModal] = useState(null);
+  const today = new Date().toISOString().split("T")[0];
+
+  const upcoming = [
+    ...data.leads.filter(l => l.followup).map(l => ({ type: "lead", name: l.name, date: l.followup, status: l.status, notes: `Lead: ${l.interest}` })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  const overdue = upcoming.filter(i => i.date < today && i.status !== "Convertido" && i.status !== "Perdido");
+  const pending = upcoming.filter(i => i.date >= today);
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Agenda de Follow-up</h1>
+
+      {overdue.length > 0 && (
+        <Card className="border-red-200 dark:border-red-800">
+          <div className="p-5 border-b border-red-100 dark:border-red-800">
+            <h3 className="font-bold text-red-700 dark:text-red-400 flex items-center gap-2"><Icon name="alert" size={16}/>Em Atraso ({overdue.length})</h3>
+          </div>
+          <div className="divide-y divide-red-50 dark:divide-red-900">
+            {overdue.map((i, idx) => (
+              <div key={idx} className="flex items-center gap-3 px-5 py-3">
+                <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0"><Icon name="leads" size={14}/></div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-white">{i.name}</p>
+                  <p className="text-xs text-slate-400">{i.notes}</p>
+                </div>
+                <p className="text-xs text-red-600 dark:text-red-400 font-medium">{i.date}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <Card>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+          <h3 className="font-bold text-slate-800 dark:text-white">Próximos Follow-ups ({pending.length})</h3>
+        </div>
+        <div className="divide-y divide-slate-50 dark:divide-slate-700">
+          {pending.length === 0 && <p className="text-center text-slate-400 text-sm p-10">Sem follow-ups agendados</p>}
+          {pending.map((i, idx) => (
+            <div key={idx} className="flex items-center gap-3 px-5 py-3">
+              <div className="w-8 h-8 rounded-lg bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center text-violet-600 dark:text-violet-400 shrink-0"><Icon name="leads" size={14}/></div>
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-slate-800 dark:text-white">{i.name}</p>
+                <p className="text-xs text-slate-400">{i.notes}</p>
+              </div>
+              <p className="text-xs text-cyan-600 dark:text-cyan-400 font-medium">{i.date}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// GOALS
+// ══════════════════════════════════════════════════════════════════════════════
+const Goals = ({ data, setData, user }) => {
+  const [editing, setEditing] = useState(false);
+  const [rev, setRev] = useState(data.goals.revenue);
+  const [sal, setSal] = useState(data.goals.sales);
+
+  const monthRevenue = data.sales.reduce((a, s) => a + s.paid, 0) + data.services.filter(s => s.status === "Entregue").reduce((a, s) => a + s.value, 0);
+  const revPct = Math.min(100, Math.round((monthRevenue / data.goals.revenue) * 100));
+  const salPct = Math.min(100, Math.round((data.sales.length / data.goals.sales) * 100));
+
+  const save = () => {
+    setData(d => ({ ...d, goals: { revenue: parseFloat(rev) || 0, sales: parseInt(sal) || 0 } }));
+    setEditing(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Metas</h1>
+        {user.role === "admin" && <Btn onClick={() => setEditing(true)}><Icon name="edit" size={16}/>Definir Metas</Btn>}
+      </div>
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Card className="p-6">
+          <h3 className="font-bold text-slate-800 dark:text-white mb-1">Meta de Faturamento</h3>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mb-4">Objetivo: {fmt(data.goals.revenue)}</p>
+          <div className="text-4xl font-black text-slate-800 dark:text-white mb-2">{revPct}%</div>
+          <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+            <div className="h-full bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-full transition-all duration-700" style={{ width: `${revPct}%` }}/>
+          </div>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{fmt(monthRevenue)} de {fmt(data.goals.revenue)}</p>
+          {revPct >= 100 && <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 font-semibold">🎉 Meta atingida!</p>}
+        </Card>
+        <Card className="p-6">
+          <h3 className="font-bold text-slate-800 dark:text-white mb-1">Meta de Vendas</h3>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mb-4">Objetivo: {data.goals.sales} vendas</p>
+          <div className="text-4xl font-black text-slate-800 dark:text-white mb-2">{salPct}%</div>
+          <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+            <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-700" style={{ width: `${salPct}%` }}/>
+          </div>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{data.sales.length} de {data.goals.sales} vendas</p>
+          {salPct >= 100 && <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 font-semibold">🎉 Meta atingida!</p>}
+        </Card>
+      </div>
+      {editing && <Modal title="Definir Metas" onClose={() => setEditing(false)}>
+        <div className="space-y-4">
+          <Field label="Meta de Faturamento (MZN)"><Input type="number" value={rev} onChange={e => setRev(e.target.value)}/></Field>
+          <Field label="Meta de Vendas (qtd)"><Input type="number" value={sal} onChange={e => setSal(e.target.value)}/></Field>
+          <div className="flex gap-3 justify-end">
+            <Btn variant="secondary" onClick={() => setEditing(false)}>Cancelar</Btn>
+            <Btn onClick={save}>Guardar</Btn>
+          </div>
+        </div>
+      </Modal>}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// USER ROW — editable user card in Settings
+// ══════════════════════════════════════════════════════════════════════════════
+const UserRow = ({ u, data, setData, currentUser }) => {
+  const [editing, setEditing] = useState(false);
+  const [f, setF] = useState({ name: u.name, email: u.email, pass: u.pass });
+  const [showPass, setShowPass] = useState(false);
+
+  const save = () => {
+    if (!f.name || !f.email || !f.pass) return alert("Preenche todos os campos.");
+    setData(d => ({ ...d, users: d.users.map(x => x.id === u.id ? { ...x, name: f.name, email: f.email, pass: f.pass, avatar: f.name[0].toUpperCase() } : x) }));
+    setEditing(false);
+  };
+
+  if (editing) return (
+    <div className="p-5 space-y-3 bg-slate-50 dark:bg-slate-700/30">
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Editar — {u.role === "admin" ? "Administrador" : "Gestora"}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Nome"><Input value={f.name} onChange={e => setF(p => ({...p, name: e.target.value}))}/></Field>
+        <Field label="Email"><Input type="email" value={f.email} onChange={e => setF(p => ({...p, email: e.target.value}))}/></Field>
+      </div>
+      <Field label="Nova Senha">
+        <div className="relative">
+          <Input type={showPass ? "text" : "password"} value={f.pass} onChange={e => setF(p => ({...p, pass: e.target.value}))} className="w-full pr-10"/>
+          <button type="button" onClick={() => setShowPass(s => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">{showPass ? "🙈" : "👁"}</button>
+        </div>
+      </Field>
+      <div className="flex gap-2 pt-1">
+        <Btn onClick={save}>Guardar</Btn>
+        <Btn variant="secondary" onClick={() => { setEditing(false); setF({ name: u.name, email: u.email, pass: u.pass }); }}>Cancelar</Btn>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex items-center gap-3 px-5 py-4">
+      <div className="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-900/40 flex items-center justify-center text-sm font-bold text-cyan-700 dark:text-cyan-400">{u.avatar}</div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-slate-800 dark:text-white">{u.name}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
+      </div>
+      <span className={`px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${u.role === "admin" ? "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300" : "bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300"}`}>{u.role === "admin" ? "Administrador" : "Gestora"}</span>
+      <Btn variant="ghost" onClick={() => setEditing(true)}><Icon name="edit" size={15}/></Btn>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════════════════════════
+const Settings = ({ data, setData, user }) => {
+  if (user.role !== "admin") return (
+    <div className="flex items-center justify-center h-64">
+      <div className="text-center">
+        <Icon name="settings" size={48} className="text-slate-300 dark:text-slate-600 mx-auto mb-3"/>
+        <p className="text-slate-500 dark:text-slate-400">Acesso restrito a administradores</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Configurações</h1>
+      <Card>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Utilizadores</div>
+        <div className="divide-y divide-slate-50 dark:divide-slate-700">
+          {data.users.map(u => (
+            <UserRow key={u.id} u={u} data={data} setData={setData} currentUser={user}/>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Dados do Sistema</div>
+        <div className="p-5 space-y-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Os dados estão sincronizados em tempo real com Firebase. Qualquer alteração é visível em todos os dispositivos.</p>
+          <Btn variant="danger" onClick={async () => {
+            if (confirm("Apagar todos os dados e repor os dados de demonstração? Esta acção não pode ser desfeita.")) {
+              try { await db.ref("etim_data").set(INITIAL_DATA); } catch {}
+              localStorage.removeItem("etim_data");
+              window.location.reload();
+            }
+          }}><Icon name="trash" size={15}/>Repor Dados de Demonstração</Btn>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-700 font-bold text-slate-800 dark:text-white">Histórico de Actividades</div>
+        <div className="divide-y divide-slate-50 dark:divide-slate-700 max-h-80 overflow-y-auto">
+          {data.activityLog.map(a => (
+            <div key={a.id} className="flex items-center gap-3 px-5 py-3">
+              <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">{a.user[0]}</div>
+              <div className="flex-1 text-sm">
+                <b className="text-slate-700 dark:text-slate-300">{a.user}</b> <span className="text-slate-500 dark:text-slate-400">{a.action}</span> — <span className="text-slate-700 dark:text-slate-300">{a.entity}</span>
+              </div>
+              <span className="text-xs text-slate-400 shrink-0">{a.time}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LOGIN  (com opção de criar conta via código master)
+// ══════════════════════════════════════════════════════════════════════════════
+const MASTER_CODE = "ETIM2025"; // ← código master para criar novos utilizadores
+
+const Login = ({ onLogin, db }) => {
+  const [mode, setMode]       = useState("login"); // "login" | "register"
+  const [email, setEmail]     = useState("");
+  const [pass, setPass]       = useState("");
+  const [error, setError]     = useState("");
+
+  // Campos de registo
+  const [regName,   setRegName]   = useState("");
+  const [regEmail,  setRegEmail]  = useState("");
+  const [regPass,   setRegPass]   = useState("");
+  const [regPass2,  setRegPass2]  = useState("");
+  const [regRole,   setRegRole]   = useState("gestora");
+  const [regCode,   setRegCode]   = useState("");
+  const [regError,  setRegError]  = useState("");
+  const [regOk,     setRegOk]     = useState(false);
+
+  const inputCls = "px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 w-full";
+  const labelCls = "text-slate-300 text-sm font-medium";
+
+  // ── LOGIN ──
+  const login = async () => {
+    setError("");
+    try {
+      const snapshot = await db.ref("etim_data/users").get();
+      let users = INITIAL_DATA.users;
+      if (snapshot.exists()) users = Object.values(snapshot.val());
+      const u = users.find(u => u.email === email.trim().toLowerCase() && u.pass === pass);
+      if (u) onLogin(u);
+      else setError("Email ou senha incorrectos.");
+    } catch (err) {
+      // Fallback localStorage
+      let users = INITIAL_DATA.users;
+      try {
+        const saved = localStorage.getItem("etim_data");
+        if (saved) { const p = JSON.parse(saved); if (p.users) users = p.users; }
+      } catch {}
+      const u = users.find(u => u.email === email.trim().toLowerCase() && u.pass === pass);
+      if (u) onLogin(u);
+      else setError("Sem ligação ou credenciais incorrectas.");
+    }
+  };
+
+  // ── REGISTO ──
+  const register = async () => {
+    setRegError("");
+    if (!regName.trim())                    return setRegError("Nome é obrigatório.");
+    if (!regEmail.trim())                   return setRegError("Email é obrigatório.");
+    if (regPass.length < 6)                 return setRegError("A senha deve ter pelo menos 6 caracteres.");
+    if (regPass !== regPass2)               return setRegError("As senhas não coincidem.");
+    if (regCode.trim().toUpperCase() !== MASTER_CODE) return setRegError("Código master inválido.");
+
+    try {
+      const snapshot = await db.ref("etim_data").get();
+      const appData = snapshot.exists() ? snapshot.val() : JSON.parse(JSON.stringify(INITIAL_DATA));
+      const currentUsers = appData.users
+        ? (Array.isArray(appData.users) ? appData.users : Object.values(appData.users))
+        : INITIAL_DATA.users;
+
+      if (currentUsers.find(u => u.email.toLowerCase() === regEmail.trim().toLowerCase()))
+        return setRegError("Este email já está registado.");
+
+      const newUser = {
+        id: Date.now(),
+        name: regName.trim(),
+        email: regEmail.trim().toLowerCase(),
+        pass: regPass,
+        role: regRole,
+        avatar: regName.trim()[0].toUpperCase(),
+        active: true,
+      };
+
+      const updatedData = { ...appData, users: [...currentUsers, newUser] };
+      await db.ref("etim_data").set(updatedData);
+      try { localStorage.setItem("etim_data", JSON.stringify(updatedData)); } catch {}
+
+      setRegOk(true);
+      setTimeout(() => {
+        setMode("login");
+        setEmail(newUser.email);
+        setRegOk(false);
+        setRegName(""); setRegEmail(""); setRegPass(""); setRegPass2(""); setRegCode(""); setRegRole("gestora");
+      }, 1800);
+    } catch (err) {
+      setRegError("Erro ao criar conta. Verifica a tua ligação à internet.");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-2xl mb-4 shadow-lg shadow-cyan-500/30">
+            <span className="text-white font-black text-xl">E</span>
+          </div>
+          <h1 className="text-2xl font-black text-white">Etim Office & Tech</h1>
+          <p className="text-slate-400 text-sm mt-1">Sistema de Gestão Empresarial</p>
+        </div>
+
+        {mode === "login" ? (
+          <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/10 p-6 space-y-4">
+            <div>
+              <label className={labelCls}>Email</label>
+              <input value={email} onChange={e => setEmail(e.target.value)}
+                placeholder="o-teu-email@etim.co.mz"
+                className={inputCls + " mt-1"}/>
+            </div>
+            <div>
+              <label className={labelCls}>Senha</label>
+              <input type="password" value={pass}
+                onChange={e => setPass(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && login()}
+                placeholder="••••••••" className={inputCls + " mt-1"}/>
+            </div>
+            {error && <p className="text-red-400 text-sm">{error}</p>}
+            <button onClick={login}
+              className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg shadow-cyan-500/30">
+              Entrar
+            </button>
+            <p className="text-center text-sm text-slate-400">
+              Primeira vez?{" "}
+              <button onClick={() => { setMode("register"); setError(""); }}
+                className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors">
+                Criar conta
+              </button>
+            </p>
+          </div>
+
+        ) : (
+          <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/10 p-6 space-y-4">
+            <h2 className="text-white font-bold text-lg">Criar nova conta</h2>
+
+            {regOk ? (
+              <div className="text-center py-4 space-y-2">
+                <div className="text-4xl">✅</div>
+                <p className="text-green-400 font-semibold">Conta criada com sucesso!</p>
+                <p className="text-slate-400 text-sm">A redirecionar para o login…</p>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className={labelCls}>Nome completo</label>
+                  <input value={regName} onChange={e => setRegName(e.target.value)} placeholder="Ex: Maria João" className={inputCls + " mt-1"}/>
+                </div>
+                <div>
+                  <label className={labelCls}>Email</label>
+                  <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="email@etim.co.mz" className={inputCls + " mt-1"}/>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>Senha</label>
+                    <input type="password" value={regPass} onChange={e => setRegPass(e.target.value)} placeholder="••••••••" className={inputCls + " mt-1"}/>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Confirmar</label>
+                    <input type="password" value={regPass2} onChange={e => setRegPass2(e.target.value)} placeholder="••••••••" className={inputCls + " mt-1"}/>
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Perfil</label>
+                  <select value={regRole} onChange={e => setRegRole(e.target.value)}
+                    className={inputCls + " mt-1"} style={{colorScheme:"dark"}}>
+                    <option value="gestora">Gestora</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>🔑 Código Master</label>
+                  <input value={regCode} onChange={e => setRegCode(e.target.value)} placeholder="Código fornecido pelo admin" className={inputCls + " mt-1"}/>
+                </div>
+                {regError && <p className="text-red-400 text-sm">{regError}</p>}
+                <button onClick={register}
+                  className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg shadow-cyan-500/30">
+                  Criar Conta
+                </button>
+              </>
+            )}
+
+            <p className="text-center text-sm text-slate-400">
+              Já tens conta?{" "}
+              <button onClick={() => { setMode("login"); setRegError(""); }}
+                className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors">
+                Entrar
+              </button>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// MAIN APP
+// ══════════════════════════════════════════════════════════════════════════════
+const NAV = [
+  { id: "dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin","gestora"] },
+  { id: "leads", label: "Leads / CRM", icon: "leads", roles: ["admin","gestora"] },
+  { id: "clients", label: "Clientes", icon: "clients", roles: ["admin","gestora"] },
+  { id: "services", label: "Serviços", icon: "services", roles: ["admin","gestora"] },
+  { id: "products", label: "Produtos", icon: "products", roles: ["admin","gestora"] },
+  { id: "sales", label: "Vendas", icon: "sales", roles: ["admin","gestora"] },
+  { id: "finance", label: "Financeiro", icon: "finance", roles: ["admin","gestora"] },
+  { id: "debts", label: "Dívidas", icon: "debts", roles: ["admin","gestora"] },
+  { id: "agenda", label: "Agenda", icon: "agenda", roles: ["admin","gestora"] },
+  { id: "reports", label: "Relatórios", icon: "reports", roles: ["admin","gestora"] },
+  { id: "goals", label: "Metas", icon: "goals", roles: ["admin","gestora"] },
+  { id: "settings", label: "Configurações", icon: "settings", roles: ["admin"] },
+];
+
+function App() {
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("etim_user")) || null; } catch { return null; }
+  });
+  const [page, setPage] = useState("dashboard");
+  const [data, setData] = useState(INITIAL_DATA);
+  const [dbLoaded, setDbLoaded] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem("etim_dark") === "true");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // ── CARREGAR DADOS DO REALTIME DATABASE ──
+  useEffect(() => {
+    const ref = db.ref("etim_data");
+    const handler = ref.on("value", (snapshot) => {
+      if (snapshot.exists()) {
+        setData(prev => ({ ...INITIAL_DATA, ...snapshot.val() }));
+      } else {
+        // Primeira vez: gravar dados iniciais
+        ref.set(INITIAL_DATA);
+      }
+      setDbLoaded(true);
+    }, (err) => {
+      console.error("Realtime DB error:", err);
+      // Fallback para localStorage se sem internet
+      try {
+        const saved = localStorage.getItem("etim_data");
+        if (saved) setData(JSON.parse(saved));
+      } catch {}
+      setDbLoaded(true);
+    });
+    return () => db.ref("etim_data").off("value", handler);
+  }, []);
+
+  // ── GUARDAR NO REALTIME DATABASE QUANDO DATA MUDA ──
+  const setDataAndSync = useCallback((updater) => {
+    setData(prev => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      // Gravar no Realtime DB (sem bloquear a UI)
+      db.ref("etim_data").set(next).catch(console.error);
+      // Backup localStorage
+      try { localStorage.setItem("etim_data", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("etim_dark", dark);
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("etim_user");
+    setUser(null);
+  };
+
+  const handleLogin = (u) => {
+    localStorage.setItem("etim_user", JSON.stringify(u));
+    setUser(u);
+  };
+
+  if (!user) return <Login onLogin={handleLogin} db={db}/>;
+
+  if (!dbLoaded) return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+      <div className="text-center space-y-4">
+        <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p className="text-slate-500 dark:text-slate-400 text-sm">A carregar dados...</p>
+      </div>
+    </div>
+  );
+
+  const nav = NAV.filter(n => n.roles.includes(user.role));
+  const currentAlert = data.leads.filter(l => l.followup && l.followup <= new Date().toISOString().split("T")[0] && l.status !== "Convertido" && l.status !== "Perdido").length
+    + data.sales.filter(s => s.status !== "Pago").length;
+
+  const pageProps = { data, setData: setDataAndSync, user };
+
+  const pages = {
+    dashboard: <Dashboard {...pageProps}/>,
+    leads: <Leads {...pageProps}/>,
+    clients: <Clients {...pageProps}/>,
+    services: <Services {...pageProps}/>,
+    products: <Products {...pageProps}/>,
+    sales: <Sales {...pageProps}/>,
+    finance: <Finance {...pageProps}/>,
+    debts: <Debts {...pageProps}/>,
+    agenda: <Agenda {...pageProps}/>,
+    reports: <Reports {...pageProps}/>,
+    goals: <Goals {...pageProps}/>,
+    settings: <Settings {...pageProps}/>,
+  };
+
+  const SidebarContent = () => (
+    <>
+      <div className="p-5 border-b border-slate-100 dark:border-slate-700">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-lg shadow-cyan-500/20">E</div>
+          <div>
+            <p className="font-black text-slate-800 dark:text-white text-sm leading-tight">Etim</p>
+            <p className="text-xs text-slate-400">Office & Tech</p>
+          </div>
+        </div>
+      </div>
+      <nav className="p-3 flex-1 overflow-y-auto">
+        {nav.map(n => (
+          <button key={n.id} onClick={() => { setPage(n.id); setSidebarOpen(false); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all mb-0.5 text-left ${page === n.id ? "bg-cyan-600 text-white shadow-lg shadow-cyan-500/20" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-white"}`}>
+            <Icon name={n.icon} size={16}/>
+            {n.label}
+            {n.id === "debts" && currentAlert > 0 && <span className="ml-auto bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{currentAlert}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="p-3 border-t border-slate-100 dark:border-slate-700">
+        <div className="flex items-center gap-3 px-3 py-2 mb-2">
+          <div className="w-8 h-8 rounded-lg bg-cyan-100 dark:bg-cyan-900/40 flex items-center justify-center text-xs font-bold text-cyan-700 dark:text-cyan-400">{user.avatar}</div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-slate-800 dark:text-white truncate">{user.name}</p>
+            <p className="text-xs text-slate-400 capitalize">{user.role}</p>
+          </div>
+          <button onClick={() => setDark(d => !d)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors">
+            <Icon name={dark ? "sun" : "moon"} size={15}/>
+          </button>
+        </div>
+        <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-all">
+          <Icon name="logout" size={15}/>Sair
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-900 flex`}>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex flex-col w-56 bg-white dark:bg-slate-800 border-r border-slate-100 dark:border-slate-700 fixed h-full z-30">
+        <SidebarContent/>
+      </aside>
+
+      {/* Mobile Sidebar */}
+      {sidebarOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)}/>
+          <aside className="relative w-64 bg-white dark:bg-slate-800 flex flex-col h-full shadow-2xl">
+            <SidebarContent/>
+          </aside>
+        </div>
+      )}
+
+      {/* Main */}
+      <main className="flex-1 lg:ml-56 flex flex-col min-h-screen">
+        {/* Mobile header */}
+        <div className="lg:hidden sticky top-0 z-20 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 px-4 py-3 flex items-center justify-between">
+          <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400"><Icon name="menu" size={20}/></button>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-lg flex items-center justify-center text-white font-black text-xs">E</div>
+            <span className="font-black text-slate-800 dark:text-white text-sm">Etim</span>
+          </div>
+          <button onClick={() => setDark(d => !d)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"><Icon name={dark ? "sun" : "moon"} size={18}/></button>
+        </div>
+
+        <div className="flex-1 p-4 lg:p-6 max-w-5xl w-full mx-auto">
+          {pages[page]}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
